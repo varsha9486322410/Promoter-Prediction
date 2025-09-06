@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProkBERT Promoter Prediction</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <script>
+        function toggleDropdown() {
+            var dropdown = document.getElementById("dropdown-menu");
+            dropdown.style.display = dropdown.style.display === "flex" ? "none" : "flex";
+        }
+
+        function selectModel(model) {
+            document.getElementById("selected_model").value = model;
+            document.getElementById("model_label").innerText = "Selected Model: " + model;
+            document.getElementById("dropdown-menu").style.display = "none";
+        }
+    </script>
+ 
+</head>
+<body>
+    <nav>
+        <ul>
+            <li class="logo"><img src='/static/ChatGPT Image Apr 12, 2025, 12_40_10 PM.png' alt=''></li>
+            <li><a href='#href'><i class='fa fa-home'></i>&nbsp;home</a></li>  
+            <li><a href="/result"><i class="fa fa-file-text-o"></i>&nbsp;Result</a></li> 
+          
+
+        </ul>
+    </nav>
+  
+    
+    <div class="wrapper">
+    <div class="container">
+        <!-- General Organisms -->
+        <div class="box">
+            <h2>General (any Bacteria)</h2>
+            <button onclick="selectModel('general')">Use General Model</button>
+        </div>
+
+        <!-- ESKAPE Pathogens -->
+        <div class="box">
+            <h2>ESKAPE Pathogens</h2>
+            <button onclick="toggleDropdown()">Select Pathogen ⬇</button>
+
+            <!-- Dropdown for Pathogens -->
+            <div id="dropdown-menu" class="dropdown-content">
+                <button onclick="selectModel('staphylococcus')">Staphylococcus aureus</button>
+                <button onclick="selectModel('acinetobacter')">Acinetobacter Baumannii</button>
+                <button onclick="selectModel('ecoli')">Escherichia coli K-12</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-container">
+        <form action="/predict" method="POST" enctype="multipart/form-data">
+            <input type="hidden" id="selected_model" name="selected_model" value="general">
+            <p id="model_label">Selected Model: General</p>
+
+
+            <label>Upload FASTA file:</label><br>
+            <input type="file" name="fasta_file" accept=".fasta" required><br><br>
+            <label>Upload GFF file:</label><br>
+            <input type="file" name="gff_file" accept=".gff,.gff3" required><br><br>
+
+            <!-- Submit button -->
+            <input type="submit" value="Predict Promoters" id="predict-button"><br><br>
+            
+            <!-- Error message section (shown only if there are errors) -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                <ul class="flashes" style="color: red;">
+                  {% for category, message in messages %}
+                    <li class="{{ category }}">{{ message }}</li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+            {% endwith %}
+
+            <!-- Progress container, initially hidden -->
+            <div id="progress-container" style="display: none; text-align: center; margin-top: 20px;">
+              <svg width="60" height="60">
+                <circle cx="30" cy="30" r="26" stroke="#e6e6e6" stroke-width="6" fill="none"/>
+                <circle id="progress-ring" cx="30" cy="30" r="26" stroke="#00bfff" stroke-width="6" fill="none"
+                        stroke-dasharray="163.36" stroke-dashoffset="163.36" transform="rotate(-90 30 30)"/>
+                <text id="progress-percent" x="50%" y="50%" text-anchor="middle" dy=".3em" font-size="10" fill="#333">0%</text>
+              </svg>
+              <div id="progress-message" style="margin-top: 10px; font-size: 16px;">Processing...</div>
+            </div>
+            
+          
+        </form>
+    </div>
+
+
+</div>
+</div>
+<script>
+    function startProgressCheck() {
+      document.getElementById("progress-container").style.display = "block";
+  
+      function updateProgress() {
+        fetch("/progress")
+          .then(res => res.json())
+          .then(data => {
+            const percent = data.progress;
+            const message = data.status;
+  
+            const circle = document.getElementById("progress-ring");
+            const display = document.getElementById("progress-percent");
+            const status = document.getElementById("progress-message");
+  
+            const radius = 26;
+            const circumference = 2 * Math.PI * radius;
+            const offset = circumference - (percent / 100) * circumference;
+  
+            circle.style.strokeDashoffset = offset;
+            display.textContent = `${percent}%`;
+            status.textContent = message;
+  
+            if (percent < 100) {
+              setTimeout(updateProgress, 800);
+            }
+          });
+      }
+  
+      updateProgress();
+    }
+  
+    document.querySelector("form").addEventListener("submit", startProgressCheck);
+  </script>
+  
+
+</body>
+</html>
